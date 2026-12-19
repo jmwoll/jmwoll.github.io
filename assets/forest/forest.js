@@ -11,9 +11,12 @@
   'use strict';
 
   const BASE = 'assets/forest/';
-  // ?date=2026-07-15 starts on another day, ?speed=0 stops time (days per second)
+  // A page can fix the day and speed on the script tag, e.g. a header frozen in autumn:
+  //   <script src="assets/forest/forest.js" data-date="2026-10-15" data-speed="0"></script>
+  // In the URL, ?date=2026-07-15 and ?speed=0 (days per second) override both.
+  const tag = (document.currentScript && document.currentScript.dataset) || {};
   const params = new URLSearchParams(location.search);
-  const speedParam = parseFloat(params.get('speed'));
+  const speedParam = parseFloat(params.get('speed') ?? tag.speed);
   const DAYS_PER_SECOND = Number.isFinite(speedParam) ? speedParam : 6;   // a year in about a minute
   const MAX_PIXELS = 2.6e6;           // cap on the forest canvas' backing store
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,7 +51,8 @@
 
   // ---- simulated clock -----------------------------------------------------
 
-  const dateParam = params.get('date') && new Date(params.get('date') + 'T12:00:00');
+  const dateText = params.get('date') || tag.date;
+  const dateParam = dateText && new Date(dateText + 'T12:00:00');
   const start = dateParam && !isNaN(dateParam) ? dateParam.getTime() : Date.now();
   let simDays = 0;                                   // days since page load
   const dateEl = document.querySelector('.clock .date');
@@ -69,10 +73,10 @@
     const label = fmt.format(date);
     if (label !== lastLabel) {
       lastLabel = label;
-      dateEl.textContent = label;
+      if (dateEl) dateEl.textContent = label;          // pages without a clock just skip it
       const season = seasonName(date);
       if (season !== lastSeason) {
-        seasonEl.textContent = season;
+        if (seasonEl) seasonEl.textContent = season;
         // other scripts on the page (the quotes) follow the seasons too
         document.dispatchEvent(new CustomEvent('forest:season', { detail: { season, first: !lastSeason } }));
         lastSeason = season;
@@ -233,7 +237,8 @@
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = innerWidth * dpr, h = innerHeight * dpr;
+    // the canvas' own box: the whole window on the landing page, a header elsewhere
+    let w = Math.max(1, canvas.clientWidth) * dpr, h = Math.max(1, canvas.clientHeight) * dpr;
     const s = Math.min(1, Math.sqrt(MAX_PIXELS / (w * h)));
     canvas.width = Math.round(w * s);
     canvas.height = Math.round(h * s);
@@ -268,10 +273,11 @@
 
   function resizeParticles() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    PW = innerWidth; PH = innerHeight;
+    PW = Math.max(1, pc.clientWidth); PH = Math.max(1, pc.clientHeight);
     pc.width = Math.round(PW * dpr); pc.height = Math.round(PH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    unit = Math.max(0.7, Math.min(1.4, Math.sqrt(PW * PH) / 1000));
+    // particle size follows the window, so leaves in a header are as big as on the landing page
+    unit = Math.max(0.7, Math.min(1.4, Math.sqrt(innerWidth * innerHeight) / 1000));
   }
 
   function sprite(size, draw) {
@@ -423,10 +429,17 @@
 
   // ---- main loop -----------------------------------------------------------
 
+  // a header that has scrolled out of view costs nothing
+  let onScreen = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; }).observe(canvas);
+  }
+
   let time = 0, last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);     // a hidden tab simply pauses time
     last = now;
+    if (!onScreen && manifest) { requestAnimationFrame(frame); return; }
     time += dt;
     if (detailsLoaded === 3 && detailAmt < 1) detailAmt = Math.min(1, detailAmt + dt * 1.5);
     if (!reduceMotion) simDays += dt * DAYS_PER_SECOND;
@@ -442,10 +455,12 @@
     if (!reduceMotion || detailAmt < 1 || !manifest) requestAnimationFrame(frame);
   }
 
-  addEventListener('resize', () => {
+  function onResize() {
     resize();
     if (reduceMotion) { const d = simDate(); drawForest(0, dayOfYear(d)); }
-  });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(canvas);   // the box, not just the window
+  else addEventListener('resize', onResize);
   resize();
   if (!reduceMotion) {                               // start with the air already full, not a front at the top
     const s = strengths(dayOfYear(simDate()));

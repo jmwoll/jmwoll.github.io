@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>misc projects · jmwoll</title>
+  <meta name="description" content="Side projects by Jan Wollschlaeger, starting with pdf-tabulator: hands-free scrolling for guitar tabs, with small neural nets running in the browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    html { background: #16221b; }
+    body {
+      margin: 0;
+      color: #f1ede4;
+      font-family: "Libre Baskerville", Georgia, serif;
+      font-size: 1.02rem;
+      line-height: 1.75;
+    }
+    /* the landing page's forest in autumn (keyframe 4 of 6 in the colour atlas), as a dim, blurred wash */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -60px;
+      z-index: -1;
+      background: url(assets/forest/colour.jpg) 80% 50% / 600% 100% no-repeat;
+      filter: blur(40px) brightness(.38) saturate(1.1);
+    }
+    a { color: inherit; }
+
+    /* Header: the landing page's forest, held in mid-autumn (see the script tag at the end),
+       fading out at the bottom into the wash behind the page. */
+    .hero {
+      position: relative;
+      height: clamp(320px, 52vh, 560px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-shadow: 0 1px 18px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .4);
+    }
+    .hero canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      -webkit-mask-image: linear-gradient(#000 55%, transparent);
+      mask-image: linear-gradient(#000 55%, transparent);
+    }
+    .hero #particles { pointer-events: none; }
+    .hero h1 { position: relative; z-index: 1; }
+
+    .page {
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 4rem;
+    }
+    .home {
+      position: absolute;
+      z-index: 1;
+      top: 1.6rem;
+      left: clamp(1.5rem, 4vw, 2.6rem);
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 1.15rem;
+      letter-spacing: .1em;
+      text-decoration: none;
+      opacity: .85;
+    }
+    .home:hover, .home:focus-visible { opacity: 1; }
+
+    /* Japanese corner brackets, as on the landing page:
+       double 『』 for titles, single 「」 for quotations. */
+    .kagi { position: relative; display: inline-block; }
+    .kagi::before, .kagi::after {
+      content: "";
+      position: absolute;
+      width: var(--arm, .5em);
+      height: var(--arm, .5em);
+      border: 0 solid currentColor;
+    }
+    .kagi::before {
+      top: calc(-1 * var(--gap, .3em)); left: calc(-1 * var(--gap, .3em));
+      border-top-width: var(--line, 1px); border-left-width: var(--line, 1px);
+    }
+    .kagi::after {
+      bottom: calc(-1 * var(--gap, .3em)); right: calc(-1 * var(--gap, .3em));
+      border-bottom-width: var(--line, 1px); border-right-width: var(--line, 1px);
+    }
+    .kagi.double::before, .kagi.double::after { border-style: double; }
+
+    h1, h2, h3, .meta, .links {
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.6rem, 8vw, 4.6rem);
+      letter-spacing: .08em;
+      line-height: 1.1;
+      padding: .12em 0 .05em .08em;
+      --arm: .32em; --gap: .24em; --line: 4px;
+    }
+
+    .project h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+      font-weight: 400;
+      letter-spacing: .05em;
+    }
+    .meta {
+      margin: .2rem 0 1.6rem;
+      font-size: .9rem;
+      letter-spacing: .14em;
+      opacity: .75;
+    }
+    .pitch {
+      margin: 0 0 2rem .6em;
+      font-style: italic;
+      font-size: 1.15rem;
+      padding: .2em .45em;
+      --arm: .8em; --gap: .5em; --line: 1.5px;
+    }
+
+    .demo { margin: 0 0 1.4rem; }
+    .demo img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+      background: rgba(255, 255, 255, .04);
+    }
+    .demo figcaption {
+      margin-top: .6rem;
+      font-size: .85rem;
+      opacity: .7;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .8rem 1.6rem;
+      margin: 0 0 3rem;
+      font-size: 1.1rem;
+      letter-spacing: .08em;
+    }
+    .links a {
+      text-decoration: none;
+      border-bottom: 1px solid rgba(241, 237, 228, .45);
+      padding-bottom: .1em;
+    }
+    .links a:hover, .links a:focus-visible { border-bottom-color: #f1ede4; }
+    .links .primary { font-weight: 400; }
+
+    .sides {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.6rem;
+    }
+    h3 {
+      margin: 0 0 .9rem;
+      font-size: .95rem;
+      font-weight: 400;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      opacity: .85;
+    }
+    .sides p { margin: 0 0 1rem; }
+    .sides ul { margin: 0 0 1rem; padding-left: 1.1rem; }
+    .sides li { margin-bottom: .55rem; }
+
+    .credit {
+      margin-top: 2.6rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid rgba(241, 237, 228, .18);
+      font-size: .82rem;
+      line-height: 1.6;
+      opacity: .65;
+    }
+
+    @media (max-width: 720px) {
+      .sides { grid-template-columns: 1fr; gap: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <canvas id="forest" aria-hidden="true"></canvas>
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <a class="home" href="landing.html">&lsaquo;&ensp;jmwoll</a>
+    <h1 class="kagi double">misc projects</h1>
+  </header>
+
+  <div class="page">
+    <article class="project" id="pdf-tabulator">
+      <h2>pdf-tabulator</h2>
+      <p class="meta">guitar &middot; browser app &middot; small neural nets &middot; 2026</p>
+
+      <p class="pitch kagi">Hands-free scrolling for guitar tabs in PDF files.</p>
+
+      <figure class="demo">
+        <img src="https://jmwoll.github.io/pdf-tabulator/assets/demo.gif" width="720" height="467" loading="lazy"
+             alt="pdf-tabulator following a guitar tab of Minuet in G: a red caret moves through the bars, the sounding notes light up, and the page scrolls to the next line on its own">
+        <figcaption>Following a tab of Minuet in G: the caret tracks the music, sounding notes light up, and the page turns itself.</figcaption>
+      </figure>
+
+      <p class="links">
+        <a class="primary" href="https://jmwoll.github.io/pdf-tabulator/">Try it in your browser &rsaquo;</a>
+        <a href="https://github.com/jmwoll/pdf-tabulator">Source on GitHub &rsaquo;</a>
+      </p>
+
+      <div class="sides">
+        <section>
+          <h3>For the guitarist</h3>
+          <p>
+            Playing from a PDF tab means taking a hand off the guitar every time the music runs off the
+            screen. pdf-tabulator removes that: drop in a tab, press <em>Play along</em>, and it listens
+            through the microphone, works out where you are, and scrolls so the next bars are always in view.
+          </p>
+          <ul>
+            <li><strong>Works with the tabs you already have.</strong> It reads staffs, bars, fret numbers,
+              rhythm and repeats straight from PDFs exported by Guitar Pro, MuseScore, TablEdit or LilyPond.
+              Nothing to convert or retype.</li>
+            <li><strong>Follows you, not a metronome.</strong> Speed up, slow down or stop for a moment: the
+              caret follows your playing rather than a fixed tempo, and the notes you are playing light up.</li>
+            <li><strong>Also plays the piece back</strong> at any tempo, so you can hear how it goes, and
+              exports it as MIDI.</li>
+            <li><strong>Private and instant.</strong> A static web page: nothing to install, and neither your
+              PDF nor your microphone audio ever leaves your machine.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3>Under the hood</h3>
+          <p>
+            Three small neural networks are doing the heavy lifting and are directly compiled into the web
+            page. A <em>digit net</em> reads fret numbers, a <em>rhythm net</em> times the bars
+            the rules could not resolve, and an <em>onset net</em> hears which notes you are playing.
+            All of them run locally, in plain JavaScript or onnxruntime-web.
+          </p>
+          <ul>
+            <li><strong>No hand labelling.</strong> Training data is generated with exact labels: thousands of
+              random LilyPond pieces in many fonts and engravings, and public-domain MuseScore tabs from PDMX
+              aligned with their MusicXML.</li>
+            <li><strong>Simulation to reality.</strong> The onset net learned from 28.5 hours of synthesised
+              guitar takes (tempo drift, wrong and missed notes, ringing strings, room and microphone) and
+              never heard a real guitar. On real recordings it still lifts the follower clearly.</li>
+            <li><strong>Measured, not eyeballed.</strong> Extraction is checked against reference MIDI files,
+              and the follower against labelled real takes and videos, held out from training.</li>
+            <li><strong>Built for a laptop CPU.</strong> The live listener uses about 9&nbsp;% of one core.</li>
+          </ul>
+        </section>
+      </div>
+
+      <p class="credit">
+        The nets were trained partly on <a href="https://github.com/pnlong/PDMX">PDMX</a> (CC&nbsp;BY&nbsp;4.0) by
+        Phillip Long, Zachary Novack, Taylor Berg-Kirkpatrick and Julian McAuley. PDFs are read with pdf.js.
+        pdf-tabulator is free software under the AGPL-3.0.
+      </p>
+    </article>
+  </div>
+
+  <!-- the forest renderer from the landing page, held still on 15 October (mid-autumn) -->
+  <script src="assets/forest/forest.js?v=2" data-date="2026-10-15" data-speed="0"></script>
+</body>
+</html>

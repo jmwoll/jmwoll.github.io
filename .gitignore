@@ -1,2 +1,5 @@
 ressources/
 .DS_Store
+
+# source photos for the forest weights (assets/forest is built from them by tools/build_forest.swift)
+Generated Image *.jpg

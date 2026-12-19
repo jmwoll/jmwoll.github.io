@@ -36,29 +36,86 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* ======================================================= Hero
+       The landing page's forest, in today's season, runs behind the header and the
+       contents band; both lie over it like tinted lab glass. */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: #11463d;              /* before the forest has drawn, or without WebGL */
+    }
+    .hero canvas#forest, .hero canvas#particles {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hero canvas#forest { z-index: 0; }
+    .hero canvas#particles { z-index: 2; pointer-events: none; }
+
+    /* Japanese corner brackets, as on the landing page:
+       double 『』 for titles, single 「」 for quotations. */
+    .kagi { position: relative; display: inline-block; }
+    .kagi::before, .kagi::after {
+      content: "";
+      position: absolute;
+      width: var(--arm, .5em);
+      height: var(--arm, .5em);
+      border: 0 solid var(--kagi-colour, currentColor);
+    }
+    .kagi::before {
+      top: calc(-1 * var(--gap, .3em)); left: calc(-1 * var(--gap, .3em));
+      border-top-width: var(--line, 1px); border-left-width: var(--line, 1px);
+    }
+    .kagi::after {
+      bottom: calc(-1 * var(--gap, .3em)); right: calc(-1 * var(--gap, .3em));
+      border-bottom-width: var(--line, 1px); border-right-width: var(--line, 1px);
+    }
+    .kagi.double::before, .kagi.double::after { border-style: double; }
+
     /* ======================================================= Header */
     .site-header {
       position: relative;
+      z-index: 1;
       overflow: hidden;
-      min-height: 240px;
+      min-height: 300px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 24px;
-      padding: 32px clamp(16px, 2vw, 24px);
+      padding: 56px clamp(16px, 2vw, 24px) 36px;
       color: var(--ink);
+      /* the original header, now translucent so the forest shows through */
       background:
         /* soft out-of-focus light, like a microscope / lab bokeh */
-        radial-gradient(circle at 54% 88%, rgba(220, 240, 235, .55) 0 2.5%, transparent 6%),
-        radial-gradient(circle at 48% 96%, rgba(200, 230, 225, .35) 0 3%, transparent 8%),
-        radial-gradient(circle at 36% 78%, rgba(190, 225, 215, .25) 0 2%, transparent 6%),
-        radial-gradient(circle at 96% 58%, rgba(214, 96, 62, .55) 0 2%, transparent 6%),
-        radial-gradient(ellipse at 88% 40%, rgba(150, 190, 160, .45), transparent 30%),
-        radial-gradient(ellipse at 70% 20%, rgba(120, 170, 150, .35), transparent 35%),
-        radial-gradient(ellipse at 10% 30%, rgba(110, 160, 110, .45), transparent 28%),
-        radial-gradient(ellipse at 25% 85%, rgba(20, 70, 60, .8), transparent 40%),
-        linear-gradient(100deg, #1c5a4c 0%, #145046 30%, #2c6a5a 60%, #4f8270 85%, #3d7563 100%);
+        radial-gradient(circle at 54% 88%, rgba(220, 240, 235, .45) 0 2.5%, transparent 6%),
+        radial-gradient(circle at 48% 96%, rgba(200, 230, 225, .3) 0 3%, transparent 8%),
+        radial-gradient(circle at 36% 78%, rgba(190, 225, 215, .22) 0 2%, transparent 6%),
+        radial-gradient(circle at 96% 58%, rgba(214, 96, 62, .5) 0 2%, transparent 6%),
+        radial-gradient(ellipse at 88% 40%, rgba(150, 190, 160, .3), transparent 30%),
+        radial-gradient(ellipse at 70% 20%, rgba(120, 170, 150, .25), transparent 35%),
+        radial-gradient(ellipse at 10% 30%, rgba(110, 160, 110, .3), transparent 28%),
+        radial-gradient(ellipse at 25% 85%, rgba(20, 70, 60, .55), transparent 40%),
+        linear-gradient(100deg, rgba(28, 90, 76, .74) 0%, rgba(20, 80, 70, .66) 30%,
+                                rgba(44, 106, 90, .5) 60%, rgba(79, 130, 112, .42) 85%, rgba(61, 117, 99, .52) 100%);
     }
+
+    .home {
+      position: absolute;
+      z-index: 1;
+      top: 18px;
+      left: clamp(16px, 2vw, 24px);
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: 16px;
+      letter-spacing: .1em;
+      color: var(--ink);
+      text-decoration: none;
+      opacity: .85;
+      text-shadow: 0 1px 8px rgba(0, 30, 20, .5);
+    }
+    .home:hover, .home:focus-visible { opacity: 1; }
 
     /* hexagonal lattice */
     .site-header::before {
@@ -119,6 +176,12 @@
       text-transform: uppercase;
       text-shadow: 0 1px 12px rgba(0, 40, 30, .35);
     }
+    .brand h1.kagi {
+      padding: .1em .05em 0 .1em;
+      --arm: .42em; --gap: .3em; --line: clamp(3px, .45vw, 5px);
+    }
+    .brand h1.kagi::before, .brand h1.kagi::after { filter: drop-shadow(0 1px 6px rgba(0, 30, 20, .4)); }
+    .brand p { margin-top: 18px; }
 
     .brand p {
       margin: 10px 0 0;
@@ -156,8 +219,13 @@
 
     /* ======================================================= Contents */
     .contents {
+      position: relative;
+      z-index: 1;
       padding: clamp(26px, 3vw, 40px) clamp(20px, 4vw, 72px);
-      background: #11463d;
+      /* the original deep-green band, as frosted glass over the forest */
+      background: rgba(17, 70, 61, .8);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
       color: var(--ink);
     }
     .contents h2 {
@@ -332,6 +400,12 @@
       letter-spacing: .02em;
       color: var(--deep);
     }
+    .story h2.kagi {
+      display: table;                   /* block-level but only as wide as the title, so 』 ends the text */
+      padding: .12em .2em .08em .1em;
+      --arm: .4em; --gap: .22em; --line: 4px;
+      --kagi-colour: var(--accent);
+    }
 
     .byline {
       margin: 0 0 36px;
@@ -368,11 +442,14 @@
     .story a:hover { color: var(--accent-warm); }
     .story strong { font-weight: 700; color: #1f2b27; }
 
-    /* pull quote */
+    /* pull quote, in 「」 quotation brackets as on the landing page */
     .pull {
-      margin: 40px 0;
-      padding: 4px 0 4px 26px;
-      border-left: 3px solid var(--accent-warm);
+      display: block;
+      margin: 48px 0;
+      max-width: 34em;                  /* a quote-length measure keeps 」 close to the text */
+      padding: 6px 30px;
+      --arm: 1em; --gap: 0px; --line: 2px;
+      --kagi-colour: var(--accent-warm);
       font-size: 21px;
       font-style: italic;
       line-height: 1.6;
@@ -603,12 +680,21 @@
       letter-spacing: .1em;
       color: var(--body-soft);
     }
+    footer.site-foot a { color: var(--accent); text-decoration: none; }
+    footer.site-foot a:hover { color: var(--accent-warm); }
   </style>
 </head>
 <body>
+  <div class="hero">
+  <!-- the landing page's forest in today's season (assets/forest/forest.js, loaded at the end) -->
+  <canvas id="forest" aria-hidden="true"></canvas>
+  <canvas id="particles" aria-hidden="true"></canvas>
+
   <header class="site-header">
     <!-- fine topographic contour lines, drawn by the script below -->
     <canvas class="contours" aria-hidden="true"></canvas>
+
+    <a class="home" href="./">&lsaquo;&ensp;jmwoll</a>
 
     <div class="brand">
       <!-- brush-stroke benzene ring -->
@@ -626,7 +712,7 @@
         </g>
       </svg>
       <div>
-        <h1>Machine Learning in Drug Discovery</h1>
+        <h1 class="kagi double">Machine Learning in Drug Discovery</h1>
         <p>by Jan Wollschlaeger</p>
       </div>
     </div>
@@ -660,6 +746,7 @@
       </li>
     </ol>
   </nav>
+  </div>
 
   <aside class="seasonal">
     <div class="seasonal-inner">
@@ -681,7 +768,7 @@
     <!-- ================================================= Story -->
     <article class="story">
       <p class="eyebrow">Story 01 &middot; Explainable AI</p>
-      <h2>Explainable AI for Molecules: The WISP Framework</h2>
+      <h2 class="kagi double">Explainable AI for Molecules: The WISP Framework</h2>
       <p class="byline">Jan Wollschlaeger &middot; on two papers in <i>Digital Discovery</i>, 2026</p>
 
       <p class="lede">
@@ -840,7 +927,7 @@
         </figcaption>
       </figure>
 
-      <p class="pull">
+      <p class="pull kagi">
         A drop in explainability on held-out data is not a problem with the explanation. It is the model telling
         you it never learned the chemistry.
       </p>
@@ -972,7 +1059,7 @@
   <div class="layout">
     <article class="story">
       <p class="eyebrow">Story 02 &middot; Reactivity prediction</p>
-      <h2>Which Atom Reacts? Reactivity at Machine-Learning Speed</h2>
+      <h2 class="kagi double">Which Atom Reacts? Reactivity at Machine-Learning Speed</h2>
       <p class="byline">Jan Wollschlaeger &middot; on a paper in <i>Chemical Science</i>, 2025</p>
 
       <p class="lede">
@@ -1058,7 +1145,7 @@
         100 kJ mol⁻¹. The result is less a replacement for quantum chemistry than a triage layer in front of it.
       </p>
 
-      <p class="pull">
+      <p class="pull kagi">
         A fast model that knows where its own edges are can be trusted in places a more accurate one cannot.
       </p>
 
@@ -1179,7 +1266,7 @@
   <div class="layout">
     <article class="story">
       <p class="eyebrow">Story 03 &middot; Solubility</p>
-      <h2>Solvmate: Asking an Easier Question About Solubility</h2>
+      <h2 class="kagi double">Solvmate: Asking an Easier Question About Solubility</h2>
       <p class="byline">Jan Wollschlaeger &middot; on a paper in <i>Digital Discovery</i>, 2024</p>
 
       <p class="lede">
@@ -1300,7 +1387,7 @@
         where reported experimental errors sit. The headline numbers above are the unfiltered, pessimistic ones.
       </p>
 
-      <p class="pull">
+      <p class="pull kagi">
         Much of the difficulty in a prediction problem lives in how it was posed, not in the model that answers it.
       </p>
     </article>
@@ -1370,7 +1457,7 @@
   </section>
 
   <footer class="site-foot">
-    Jan Wollschlaeger &middot; Machine Learning in Drug Discovery
+    Jan Wollschlaeger &middot; Machine Learning in Drug Discovery &middot; <a href="./">&lsaquo;&ensp;back to jmwoll</a>
   </footer>
 
   <script>
@@ -1456,5 +1543,8 @@
       window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
     })();
   </script>
+
+  <!-- the landing page's forest renderer, held still on today's date (no data-date: today) -->
+  <script src="assets/forest/forest.js?v=2" data-speed="0"></script>
 </body>
 </html>

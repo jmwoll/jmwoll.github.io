@@ -1,0 +1,42 @@
+{
+  "colourSize" : [
+    200,
+    150
+  ],
+  "details" : [
+    "detail-winter.jpg",
+    "detail-leaf.jpg",
+    "detail-frost.jpg"
+  ],
+  "detailSize" : [
+    1600,
+    1200
+  ],
+  "keys" : [
+    {
+      "detail" : 0,
+      "name" : "winter"
+    },
+    {
+      "detail" : 1,
+      "name" : "blossom"
+    },
+    {
+      "detail" : 1,
+      "name" : "fresh"
+    },
+    {
+      "detail" : 1,
+      "name" : "summer"
+    },
+    {
+      "detail" : 1,
+      "name" : "autumn"
+    },
+    {
+      "detail" : 2,
+      "name" : "lateautumn"
+    }
+  ],
+  "logScale" : 32
+}

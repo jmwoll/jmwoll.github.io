@@ -6,7 +6,7 @@
   'use strict';
 
   const CURATED_SHARE = 0.8;    // chance of a curated pair rather than a random mix
-  const FADE_MS = 700;          // keep in step with the transition in landing.html
+  const FADE_MS = 700;          // keep in step with the transition in index.html
 
   const Q = {
     good:        { text: 'The first ultraintelligent machine is the last invention that man need ever make, provided that the machine is docile enough to tell us how to keep it under control.', by: 'I. J. Good, 1965' },

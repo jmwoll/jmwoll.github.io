@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Machine Learning in Drug Discovery</title>
+  <meta name="description" content="Stories about machine learning in drug discovery, by Jan Wollschlaeger.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #f2f5f1;
+      --ink-soft: #b9cfc6;
+      --deep: #0d3f37;
+      --body: #2e3a36;
+      --body-soft: #5d6f68;
+      --rule: #cfd9d2;
+      --pale: #e8eee7;
+      --pale-deep: #d6e2d8;
+      --accent: #1d5e50;
+      --accent-warm: #b2704a;
+      --sans: "Josefin Sans", system-ui, sans-serif;
+      --serif: "Libre Baskerville", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f4f0;
+      color: var(--body);
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ======================================================= Header */
+    .site-header {
+      position: relative;
+      overflow: hidden;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 32px clamp(16px, 2vw, 24px);
+      color: var(--ink);
+      background:
+        /* soft out-of-focus light, like a microscope / lab bokeh */
+        radial-gradient(circle at 54% 88%, rgba(220, 240, 235, .55) 0 2.5%, transparent 6%),
+        radial-gradient(circle at 48% 96%, rgba(200, 230, 225, .35) 0 3%, transparent 8%),
+        radial-gradient(circle at 36% 78%, rgba(190, 225, 215, .25) 0 2%, transparent 6%),
+        radial-gradient(circle at 96% 58%, rgba(214, 96, 62, .55) 0 2%, transparent 6%),
+        radial-gradient(ellipse at 88% 40%, rgba(150, 190, 160, .45), transparent 30%),
+        radial-gradient(ellipse at 70% 20%, rgba(120, 170, 150, .35), transparent 35%),
+        radial-gradient(ellipse at 10% 30%, rgba(110, 160, 110, .45), transparent 28%),
+        radial-gradient(ellipse at 25% 85%, rgba(20, 70, 60, .8), transparent 40%),
+        linear-gradient(100deg, #1c5a4c 0%, #145046 30%, #2c6a5a 60%, #4f8270 85%, #3d7563 100%);
+    }
+
+    /* hexagonal lattice */
+    .site-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .08;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.75' viewBox='0 0 42 72.75'%3E%3Cpath d='M21 0 L42 12.12 L42 36.37 L21 48.5 L0 36.37 L0 12.12 Z M21 48.5 L21 72.75' fill='none' stroke='%23dff5ec' stroke-width='.8'/%3E%3C/svg%3E");
+      background-size: 42px 72.75px;
+      mask-image: linear-gradient(90deg, rgba(0,0,0,.4), #000 40%, rgba(0,0,0,.6));
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.4), #000 40%, rgba(0,0,0,.6));
+    }
+
+    /* dashed assay-plate grid with + markers */
+    .site-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .18;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='120'%3E%3Cpath d='M0 .5 H170' stroke='%23ffffff' stroke-dasharray='4 4'/%3E%3Cpath d='M.5 0 V120' stroke='%23ffffff' stroke-dasharray='4 4'/%3E%3Cpath d='M-5 .5 H5 M.5 -5 V5' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E");
+      background-position: 55px 18px;
+    }
+
+    /* fine topographic contour texture */
+    .contours {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: .22;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 3vw, 36px);
+    }
+
+    .brand svg.logo {
+      flex: none;
+      width: clamp(84px, 11vw, 128px);
+      height: auto;
+      color: #e7eee6;
+      opacity: .92;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: clamp(26px, 4.1vw, 50px);
+      letter-spacing: .06em;
+      line-height: 1.1;
+      text-transform: uppercase;
+      text-shadow: 0 1px 12px rgba(0, 40, 30, .35);
+    }
+
+    .brand p {
+      margin: 10px 0 0;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(15px, 1.7vw, 21px);
+      color: var(--ink-soft);
+    }
+
+    .header-link {
+      position: relative;
+      z-index: 1;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 14px 20px 14px 28px;
+      font-family: var(--sans);
+      font-size: 14px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink);
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .28);
+      transition: background .2s ease;
+    }
+    .header-link:hover { background: rgba(255, 255, 255, .16); }
+    .header-link span {
+      padding-left: 24px;
+      border-left: 1px solid rgba(255, 255, 255, .28);
+      font-size: 17px;
+    }
+    @media (max-width: 860px) { .header-link { display: none; } }
+
+    /* ======================================================= Contents */
+    .contents {
+      padding: clamp(26px, 3vw, 40px) clamp(20px, 4vw, 72px);
+      background: #11463d;
+      color: var(--ink);
+    }
+    .contents h2 {
+      margin: 0 0 22px;
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: 13px;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: #8fb3a6;
+    }
+    .contents ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .contents a {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 18px;
+      align-items: baseline;
+      height: 100%;
+      padding: 18px 22px;
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, .16);
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .contents a:hover {
+      background: rgba(255, 255, 255, .07);
+      border-color: rgba(255, 255, 255, .34);
+    }
+    .contents .num {
+      font-family: var(--sans);
+      font-size: 13px;
+      letter-spacing: .18em;
+      color: #e0a677;
+    }
+    .contents .t {
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: 18px;
+      line-height: 1.32;
+      letter-spacing: .03em;
+    }
+    .contents .meta {
+      grid-column: 2;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    /* ======================================================= Seasonal note */
+    .seasonal {
+      padding: clamp(24px, 2.8vw, 36px) clamp(20px, 4vw, 72px);
+      background: var(--pale);
+    }
+    .seasonal-inner {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: clamp(16px, 2vw, 24px);
+      padding: clamp(20px, 2.2vw, 26px) clamp(20px, 2.4vw, 30px);
+      background: #fff;
+      border: 1px solid #dcc9b4;
+      overflow: hidden;
+    }
+    /* a ribbon along the top, in the page's own two colours */
+    .seasonal-inner::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: repeating-linear-gradient(
+        135deg,
+        var(--accent) 0 11px,
+        #f4f4f0 11px 22px,
+        var(--accent-warm) 22px 33px,
+        #f4f4f0 33px 44px
+      );
+    }
+    .seasonal img {
+      flex: none;
+      width: 58px;
+      height: 58px;
+      margin-top: -2px;
+    }
+    .seasonal-eyebrow {
+      margin: 0 0 6px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--accent-warm);
+    }
+    .seasonal h2 {
+      margin: 0 0 8px;
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: clamp(19px, 2vw, 23px);
+      letter-spacing: .03em;
+      line-height: 1.25;
+      color: var(--deep);
+    }
+    .seasonal p.blurb {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.62;
+      color: var(--body-soft);
+      max-width: 72ch;
+    }
+    .seasonal a {
+      color: var(--accent);
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    .seasonal a:hover { color: var(--accent-warm); }
+
+    @media (max-width: 620px) {
+      .seasonal-inner { flex-direction: column; gap: 14px; }
+    }
+
+    /* ======================================================= Layout */
+    .story-block { scroll-margin-top: 0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      align-items: start;
+      background: var(--pale);
+    }
+
+    .story {
+      position: relative;
+      background: #fff;
+      padding: clamp(28px, 4vw, 68px) clamp(20px, 4vw, 72px) clamp(40px, 5vw, 80px);
+      min-width: 0;
+    }
+
+    .sidebar {
+      padding: clamp(28px, 4vw, 68px) clamp(20px, 3vw, 40px);
+      font-family: var(--sans);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ======================================================= Story */
+    .eyebrow {
+      margin: 0 0 14px;
+      font-family: var(--sans);
+      font-size: 13px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--accent-warm);
+    }
+
+    .story h2 {
+      margin: 0 0 18px;
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: clamp(28px, 3.4vw, 42px);
+      line-height: 1.18;
+      letter-spacing: .02em;
+      color: var(--deep);
+    }
+
+    .byline {
+      margin: 0 0 36px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--sans);
+      font-size: 14px;
+      letter-spacing: .1em;
+      color: var(--body-soft);
+    }
+
+    .lede {
+      font-size: 19px;
+      line-height: 1.72;
+      color: #27332f;
+    }
+    .lede + .lede { margin-top: -4px; }
+
+    /* letters that spell out an acronym */
+    .acro b { font-weight: 700; color: var(--accent); }
+
+    .story h3 {
+      margin: 54px 0 16px;
+      font-family: var(--sans);
+      font-weight: 400;
+      font-size: 21px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .story p { margin: 0 0 20px; }
+    .story a { color: var(--accent); text-decoration-color: #9cc0b4; text-underline-offset: 3px; }
+    .story a:hover { color: var(--accent-warm); }
+    .story strong { font-weight: 700; color: #1f2b27; }
+
+    /* pull quote */
+    .pull {
+      margin: 40px 0;
+      padding: 4px 0 4px 26px;
+      border-left: 3px solid var(--accent-warm);
+      font-size: 21px;
+      font-style: italic;
+      line-height: 1.6;
+      color: var(--accent);
+    }
+
+    /* figures */
+    figure {
+      margin: 48px 0;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 3px;
+    }
+    figcaption {
+      margin-top: 14px;
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      letter-spacing: .02em;
+      color: var(--body-soft);
+    }
+    figcaption b {
+      display: block;
+      margin-bottom: 2px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-size: 12.5px;
+      color: var(--accent-warm);
+    }
+
+    /* on narrow screens the diagrams would shrink past legibility — pan instead */
+    @media (max-width: 640px) {
+      figure { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      figure img { min-width: 560px; }
+      figcaption { position: sticky; left: 0; max-width: 100%; }
+    }
+
+    /* aside panel inside a story */
+    .infobox {
+      margin: 46px 0;
+      padding: 26px clamp(20px, 2.4vw, 32px);
+      background: var(--pale);
+      border-left: 3px solid var(--accent);
+    }
+    .infobox h4 {
+      margin: 0 0 14px;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 12.5px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent-warm);
+    }
+    .infobox p {
+      margin: 0 0 14px;
+      font-size: 16px;
+      line-height: 1.68;
+    }
+    .infobox p:last-child { margin-bottom: 0; }
+    .infobox ul {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      font-size: 15.5px;
+      line-height: 1.6;
+    }
+    .infobox li { margin-bottom: 7px; }
+
+    /* note that sits out in the sidebar column, beside its paragraph */
+    .margin-note {
+      position: absolute;          /* top comes from its place in the flow */
+      left: 100%;
+      margin-left: clamp(20px, 3vw, 40px);
+      width: calc(340px - 2 * clamp(20px, 3vw, 40px));
+      padding-top: 6px;
+      border-top: 2px solid var(--accent-warm);
+    }
+    .margin-note img {
+      display: block;
+      width: 46px;
+      height: 46px;
+      margin: 16px 0 14px;
+    }
+    .margin-note h4 {
+      margin: 0 0 10px;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 12.5px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent-warm);
+    }
+    .margin-note p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--body-soft);
+    }
+    .margin-note b { font-weight: 400; color: var(--deep); }
+    .margin-note a { overflow-wrap: anywhere; }
+
+    /* once the sidebar is gone, fold it back into the text */
+    @media (max-width: 900px) {
+      .margin-note {
+        position: static;
+        width: auto;
+        margin: 36px 0;
+        padding: 22px 26px;
+        background: var(--pale);
+        border-top: 0;
+        border-left: 3px solid var(--accent-warm);
+      }
+      .margin-note img { margin-top: 0; }
+    }
+
+    /* inline numbers */
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 34px 0 40px;
+      padding: 0;
+      list-style: none;
+    }
+    .stat-row li {
+      flex: 1 1 150px;
+      padding: 16px 18px;
+      background: var(--pale);
+      border-top: 2px solid var(--accent);
+      font-family: var(--sans);
+    }
+    .stat-row b {
+      display: block;
+      font-size: 27px;
+      font-weight: 300;
+      line-height: 1.2;
+      color: var(--deep);
+    }
+    .stat-row span {
+      font-size: 13px;
+      line-height: 1.45;
+      letter-spacing: .04em;
+      color: var(--body-soft);
+    }
+
+    /* ======================================================= Sidebar */
+    .sidebar h4 {
+      margin: 0 0 18px;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--body-soft);
+    }
+    .sidebar section + section {
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 1px solid var(--pale-deep);
+    }
+    .paper {
+      margin: 0 0 24px;
+      font-family: var(--serif);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+    .paper em {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--sans);
+      font-style: normal;
+      font-size: 15.5px;
+      letter-spacing: .06em;
+      color: var(--deep);
+    }
+    .paper span { color: var(--body-soft); font-size: 13.5px; }
+    .sidebar a { color: var(--accent); text-underline-offset: 3px; }
+    .sidebar a:hover { color: var(--accent-warm); }
+    .sidebar ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+    .sidebar ul li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--pale-deep);
+      color: var(--body-soft);
+    }
+    .sidebar ul li b {
+      display: block;
+      font-weight: 400;
+      color: var(--deep);
+      font-size: 15.5px;
+      letter-spacing: .04em;
+    }
+
+    /* ======================================================= Closing band */
+    .closing {
+      position: relative;
+      padding: clamp(40px, 5vw, 72px) clamp(20px, 4vw, 72px);
+      background: var(--pale-deep);
+      border-top: 1px solid #c3d2c6;
+    }
+    .closing h3 {
+      margin: 0 0 20px;
+      font-family: var(--sans);
+      font-weight: 300;
+      font-size: clamp(22px, 2.6vw, 30px);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--deep);
+    }
+    .closing p {
+      max-width: 72ch;
+      margin: 0 0 18px;
+    }
+    .closing a { color: var(--accent); text-underline-offset: 3px; }
+
+    footer.site-foot {
+      padding: 28px clamp(20px, 4vw, 72px) 44px;
+      background: var(--pale-deep);
+      font-family: var(--sans);
+      font-size: 13px;
+      letter-spacing: .1em;
+      color: var(--body-soft);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <!-- fine topographic contour lines, drawn by the script below -->
+    <canvas class="contours" aria-hidden="true"></canvas>
+
+    <div class="brand">
+      <!-- brush-stroke benzene ring -->
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/>
+          </filter>
+        </defs>
+        <g filter="url(#brush)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M60 10 L103 35 L103 85 L60 110 L17 85 L17 33" stroke-width="9"/>
+          <path d="M22 30 L56 12" stroke-width="5" opacity=".85"/>
+          <circle cx="60" cy="60" r="24" stroke-width="4.5" stroke-dasharray="132 20" transform="rotate(-70 60 60)" opacity=".9"/>
+        </g>
+      </svg>
+      <div>
+        <h1>Machine Learning in Drug Discovery</h1>
+        <p>by Jan Wollschlaeger</p>
+      </div>
+    </div>
+
+    <a class="header-link" href="#contents">The stories <span>&rsaquo;</span></a>
+  </header>
+
+  <nav class="contents" id="contents" aria-label="Stories on this page">
+    <h2>On this page</h2>
+    <ol>
+      <li>
+        <a href="#wisp">
+          <span class="num">01</span>
+          <span class="t">Explainable AI for Molecules: The WISP Framework</span>
+          <span class="meta">Digital Discovery, 2026 &middot; can you trust a molecular heatmap?</span>
+        </a>
+      </li>
+      <li>
+        <a href="#esnuel">
+          <span class="num">02</span>
+          <span class="t">Which Atom Reacts? Reactivity at Machine-Learning Speed</span>
+          <span class="meta">Chemical Science, 2025 &middot; ranking nucleophiles and electrophiles</span>
+        </a>
+      </li>
+      <li>
+        <a href="#solvmate">
+          <span class="num">03</span>
+          <span class="t">Solvmate: Asking an Easier Question About Solubility</span>
+          <span class="meta">Digital Discovery, 2024 &middot; recommending solvents by ranking them</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
+
+  <aside class="seasonal">
+    <div class="seasonal-inner">
+      <img src="assets/icon-bauble.svg" alt="">
+      <div>
+        <p class="seasonal-eyebrow">Seasonal detour</p>
+        <h2>raya-synth — a music synthesiser in C99</h2>
+        <p class="blurb">
+          As a slight detour from the papers: a Christmas recreational coding project. A music synthesiser written from scratch
+          in C99 and compiled to WebAssembly, so the whole thing runs in the browser.
+          <a href="https://github.com/jmwoll/raya-synth">See it on GitHub &rsaquo;</a>
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <section class="story-block" id="wisp">
+  <div class="layout">
+    <!-- ================================================= Story -->
+    <article class="story">
+      <p class="eyebrow">Story 01 &middot; Explainable AI</p>
+      <h2>Explainable AI for Molecules: The WISP Framework</h2>
+      <p class="byline">Jan Wollschlaeger &middot; on two papers in <i>Digital Discovery</i>, 2026</p>
+
+      <p class="lede">
+        Explainable AI for molecules grows out of a straightforward wish: to make the predictions of a machine
+        learning model transparent to the person who has to rely on them. Colleagues at Bayer built a tool for
+        exactly that need — <a href="https://doi.org/10.1186/s13321-022-00600-z">CIME</a>, the
+        <span class="acro"><b>C</b>hem<b>I</b>nformatics <b>M</b>odel <b>E</b>xplorer</span>.
+      </p>
+
+      <p class="lede">
+        In practice, this means: a machine learning model predicts that your compound is too lipophilic. Alongside
+        the number comes a picture — the molecule, with its atoms washed in red and blue, showing which parts
+        pushed the prediction up and which pulled it down. It is a persuasive image. A chemist can act on it: swap
+        that group, keep this ring. But the picture carries no error bar, and nothing about it tells you whether
+        the model was reasoning about chemistry or about a coincidence in its training data.
+      </p>
+
+      <p>
+        That gap is the subject of two papers I worked on with Kerrin Janssen, Jonny Proppe and Andreas Göller,
+        published in <i>Digital Discovery</i> earlier this year. We introduce <strong>WISP</strong> — a Workflow
+        for Interpretability Scoring using matched molecular Pairs — which aims to provide a more rational
+        approach towards answering the question whether such atom attribution heatmaps can be trusted for a
+        particular molecular property endpoint under consideration.
+      </p>
+
+      <h3>One change at a time</h3>
+
+      <p>
+        The idea rests on an old trick from medicinal chemistry. A <strong>matched molecular pair</strong> is two
+        molecules that are identical except for one well-defined piece: a chlorine where the other has a methyl
+        group, a hydroxyl where the other has nothing. Chemists like such pairs because any difference in measured
+        behaviour can be pinned on the one thing that changed.
+      </p>
+
+      <p>
+        That same property makes them a test for explanations. Take the atom-level attributions the explainability
+        method produced, and add up only those sitting on the part that changed. If the explanation is doing its
+        job, that sum should move in step with how much the model's prediction moved between the two molecules.
+        Plot one point per pair, and the scatter tells you how tightly the explanation tracks the model.
+      </p>
+
+      <figure>
+        <img src="assets/fig-mmp.svg" alt="Two molecules differing by one substituent. The attributions summed over the changed part are compared against the change in the model's prediction, giving one point per pair on a parity plot.">
+        <figcaption>
+          <b>The measurement</b>
+          Everything outside the circled group is shared between the two molecules, so a well-behaved explanation
+          should assign it the same weight both times. What is left over is attributable to the single change.
+        </figcaption>
+      </figure>
+
+      <p>
+        The unchanged part is just as informative. In principle it should contribute nothing to the difference —
+        it is, after all, the same atoms in the same arrangement. In practice it never quite does, and the width of
+        that spread turns out to be a reliable smell test. The papers suggest a working rule of thumb: once the
+        standard deviation in the constant part climbs to around 5 or above, treat the heatmaps with suspicion.
+      </p>
+
+      <h3>A workflow that doesn't care what your model is</h3>
+
+      <aside class="margin-note">
+        <img src="assets/icon-envelope.svg" alt="">
+        <h4>Get in touch</h4>
+        <p>
+          If you are interested in talking about this research, or about machine learning in drug discovery more
+          generally, feel free to reach out to me by email:
+          <a class="mail" data-u="llowmnaj" data-d="moc.liamg">email me</a>
+        </p>
+      </aside>
+
+      <p>
+        For this to be useful it has to work on whatever model someone actually has. WISP's answer is an
+        <strong>atom attributor</strong> that never looks inside the model at all. It takes an atom, substitutes
+        other elements in its place, asks the model to predict the mutated molecule, and records how far the answer
+        moved. Average that over the valid substitutions and you have that atom's attribution — roughly 324 extra
+        predictions for a typical 27-atom molecule.
+      </p>
+
+      <p>
+        Because it only ever asks the model for predictions on slightly altered SMILES strings, it works equally on
+        a directed message-passing graph network, a random forest over fingerprints, or anything else that maps a
+        molecule to a number. WISP also wraps the two attribution methods people already use — RDKit's similarity
+        maps and SHAP — so they can be scored side by side on the same data.
+      </p>
+
+      <figure>
+        <img src="assets/fig-workflow.svg" alt="The WISP workflow in four stages: a dataset of SMILES with a measured property, a model you supply or WISP trains, the atom attributor, and the resulting scores.">
+        <figcaption>
+          <b>How WISP works</b>
+          Bring a model or let the workflow train one; either way the scoring step is the same. The whole thing
+          runs from a dataset of SMILES strings and one measured property.
+        </figcaption>
+      </figure>
+
+      <aside class="infobox">
+        <h4>Not just a workflow — a web app</h4>
+        <p>
+          None of this helps anyone if it only runs as a notebook. So the framework also ships a web application:
+          a one-stop solution that takes a dataset in, trains a model, returns predictions, and produces the
+          heatmaps and the explainability scoring on top — without writing any code. It is the part that makes
+          WISP usable in practice rather than reproducible in principle.
+        </p>
+        <p>
+          Because the scoring is model-agnostic, the search underneath it can be wide. The featurizations currently
+          covered are:
+        </p>
+        <ul>
+          <li><b>Morgan fingerprints</b> — radius 2, 2048 bits;</li>
+          <li><b>RDKit path fingerprints</b> — paths up to seven bonds;</li>
+          <li><b>MACCS structural keys</b>;</li>
+          <li>the full set of <b>RDKit molecular descriptors</b>;</li>
+          <li>learned graph representations straight from SMILES, via <b>chemprop</b>.</li>
+        </ul>
+        <p>
+          Those are paired against linear, LASSO and Bayesian ridge regression, support vector machines, random
+          forests, gradient boosting in both its plain and histogram-based flavours, Gaussian processes, small
+          neural networks and chemprop's message-passing graph network — with the best combination picked by
+          cross-validated error. Classification endpoints get the same treatment. The
+          <a href="https://github.com/kerjans/ml-XAI">repository</a> has the current list, and hosts the app
+          alongside the code.
+        </p>
+      </aside>
+
+      <h3>The uncomfortable finding</h3>
+
+      <p>
+        Once you can score explanations, you can ask which models deserve them — and the answer is sobering.
+        Explanation quality turns out to be tied to model quality much more tightly than anyone's intuition
+        suggests, and the diagnostic sits in a place most people never look: the gap between the molecules the
+        model trained on and the ones it has never seen.
+      </p>
+
+      <aside class="margin-note">
+        <img src="assets/icon-lifesaver.svg" alt="">
+        <h4>Which one to fix</h4>
+        <p>
+          Separating those two confounding factors — <b>model quality</b> against <b>explanation quality</b> —
+          is what lets future research on XAI for molecules be steered in the right direction: for this endpoint,
+          is it the model that needs improving, or the explanation scheme?
+        </p>
+      </aside>
+
+      <p>
+        A support-vector model of experimental log P makes the point. Across whole molecules its attributions track
+        its own predictions almost perfectly, r&sup2; = 0.96, which looks like a resounding success. Ask instead how
+        well those attributions track the <em>measured</em> log P, and the training molecules score 0.87 while the
+        held-out molecules score 0.17. The explanation had been describing the model's habits, not the chemistry.
+        Swapping in a graph network on the same data cut the spread in the unchanged part from ±21 to ±5.
+      </p>
+
+      <figure>
+        <img src="assets/fig-diagnostic.svg" alt="Two models compared. The first explains its training molecules at 0.87 but collapses to 0.17 on unseen ones, with a spread of plus or minus 21 in the unchanged part. The second scores 0.78 and 0.77 with a spread of plus or minus 4.">
+        <figcaption>
+          <b>The tell is the drop</b>
+          Both models produce confident, colourful heatmaps. The one on the left falls apart the moment it meets a
+          molecule it was not trained on — which is precisely the situation a chemist would use it in.
+        </figcaption>
+      </figure>
+
+      <p class="pull">
+        A drop in explainability on held-out data is not a problem with the explanation. It is the model telling
+        you it never learned the chemistry.
+      </p>
+
+      <h3>What happens on real problems</h3>
+
+      <p>
+        The second paper takes WISP to the tasks people actually care about, and the results are a mixed, honest
+        picture. On Factor Xa binding affinities all three attribution methods behave sensibly, and the heatmaps
+        correctly single out a bromine-for-iodine swap that an earlier published method had missed. On reaction
+        yields the whole-molecule score of 0.92 collapses to 0.25 against the measured yields — the model had found
+        numerical structure in a combinatorial dataset rather than chemistry.
+      </p>
+
+      <p>
+        The starkest case is Ames mutagenicity. The classifier is accurate — 80% — and would pass any ordinary
+        review. But its explanations refuse to settle on the aliphatic halides and aromatic amines that are
+        textbook mutagenic motifs, scattering attribution across the unchanged parts instead. A model can be right
+        for the wrong reasons, and without something like WISP you would never know.
+      </p>
+
+      <ul class="stat-row">
+        <li><b>8</b><span>model-and-dataset experiments scored across both papers</span></li>
+        <li><b>2</b><span>of them explain unseen molecules well enough to act on</span></li>
+        <li><b>0.95</b><span>best sign accuracy, on aqueous solubility</span></li>
+        <li><b>±5</b><span>spread in the constant part, above which heatmaps need caution</span></li>
+      </ul>
+
+      <p>
+        Two of eight is a modest-sounding result, and it is the most important number in either paper. Explaining
+        predictions on molecules a model has already seen is a solved-enough problem; explaining predictions on new
+        ones, which is the only case that matters for design, mostly is not yet. Knowing <em>which</em> of your
+        models falls on which side of that line is what WISP actually buys you.
+      </p>
+    </article>
+
+    <!-- ================================================= Sidebar -->
+    <aside class="sidebar">
+      <section>
+        <h4>The papers</h4>
+        <p class="paper">
+          <em>When machine learning models learn chemistry I</em>
+          Quantifying explainability with matched molecular pairs<br>
+          <span>
+            Janssen, K.; Wollschläger, J. M.; Proppe, J.; Göller, A. H.<br>
+            <i>Digital Discovery</i> <b>2026</b>, <i>5</i>, 571.<br>
+            <a href="https://doi.org/10.1039/d5dd00398a">10.1039/d5dd00398a</a>
+          </span>
+        </p>
+        <p class="paper">
+          <em>When machine learning models learn chemistry II</em>
+          Applying WISP to real-world examples<br>
+          <span>
+            Janssen, K.; Wollschläger, J. M.; Proppe, J.; Göller, A. H.<br>
+            <i>Digital Discovery</i> <b>2026</b>, <i>5</i>, 583.<br>
+            <a href="https://doi.org/10.1039/d5dd00399g">10.1039/d5dd00399g</a>
+          </span>
+        </p>
+        <p class="paper">
+          <span>Both published open access under CC-BY 4.0.</span>
+        </p>
+      </section>
+
+      <section>
+        <h4>Also referenced</h4>
+        <p class="paper">
+          <em>ChemInformatics Model Explorer (CIME)</em>
+          Exploratory analysis of chemical model explanations<br>
+          <span>
+            Humer, C.; Heberle, H.; Montanari, F.; Wolf, T.; Huber, F.;
+            Henderson, R.; Heinrich, J.; Streit, M.<br>
+            <i>Journal of Cheminformatics</i> <b>2022</b>, <i>14</i>, 21.<br>
+            <a href="https://doi.org/10.1186/s13321-022-00600-z">10.1186/s13321-022-00600-z</a>
+          </span>
+        </p>
+      </section>
+
+      <section>
+        <h4>The code</h4>
+        <ul>
+          <li>
+            <b>kerjans/ml-XAI</b>
+            WISP, the atom attributor and a public web app —
+            <a href="https://github.com/kerjans/ml-XAI">on GitHub</a>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h4>In short</h4>
+        <ul>
+          <li>
+            <b>The question</b>
+            Does a molecular heatmap reflect chemistry, or the model's quirks?
+          </li>
+          <li>
+            <b>The method</b>
+            Score explanations on pairs of molecules that differ by one group.
+          </li>
+          <li>
+            <b>The catch</b>
+            Explanations are only as trustworthy as the model underneath them.
+          </li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ================================================= Closing -->
+  <section class="closing">
+    <h3>Why this matters</h3>
+    <p>
+      Explainability in chemistry has, for a few years now, been something you demonstrate rather than measure: a
+      handful of well-chosen molecules, a convincing heatmap, a figure in a paper. The useful move in these two
+      papers is not a new attribution method — it is treating explainability as something with a test set, a score
+      and a failure mode, exactly like the predictions themselves.
+    </p>
+    <p>
+      That reframing has a practical payoff. If explainability performance drops between training and test data,
+      you have learned something actionable about your model before anyone synthesises anything: which
+      transformations it has never properly seen, which parts of your dataset need filling in, whether its advice
+      is worth following at all.
+    </p>
+  </section>
+  </section>
+
+  <!-- ================================================= Story 02 -->
+  <section class="story-block" id="esnuel">
+  <div class="layout">
+    <article class="story">
+      <p class="eyebrow">Story 02 &middot; Reactivity prediction</p>
+      <h2>Which Atom Reacts? Reactivity at Machine-Learning Speed</h2>
+      <p class="byline">Jan Wollschlaeger &middot; on a paper in <i>Chemical Science</i>, 2025</p>
+
+      <p class="lede">
+        A retrosynthesis tool hands you a route. Step one couples an amine onto a scaffold — except the molecule
+        has two amines, and the tool has no opinion about which one. A chemist glances at it and knows. The model
+        has only ever seen which reactions were written down, not why the other site stayed quiet. Chemical
+        selectivity is where computer-aided synthesis planning still quietly falls over.
+      </p>
+
+      <p>
+        This paper, with Nicolai Ree, Andreas Göller and Jan Jensen, is about giving those tools a number to reason
+        with — a per-atom measure of how nucleophilic or electrophilic a site is, cheap enough to compute for every
+        step of every candidate route.
+      </p>
+
+      <h3>A ruler for reactivity</h3>
+
+      <p>
+        Chemistry has had such rulers since Mayr and co-workers built their reactivity scales, which place
+        nucleophiles and electrophiles on axes spanning fourteen orders of magnitude in rate. The catch is that
+        measuring those parameters is laborious, and hardest at exactly the extremes you care about. Mayr's
+        database, after decades of work, holds a few hundred electrophiles and about thirteen hundred nucleophiles
+        — a rounding error against the space a drug discovery project explores.
+      </p>
+
+      <p>
+        The computational stand-in is disarmingly literal: offer the site a tiny probe and measure how much energy
+        comes back. Bind a methyl cation to a nucleophilic site and you get its <strong>methyl cation affinity</strong>;
+        bind a methyl anion to an electrophilic site and you get its <strong>methyl anion affinity</strong>. Earlier
+        work had shown these track Mayr's experimental scales once solvent effects are accounted for, and our
+        group's preceding paper automated the quantum chemistry end to end.
+      </p>
+
+      <figure>
+        <img src="assets/fig-affinity.svg" alt="Two energy diagrams. A nucleophilic site binds a methyl cation and the energy released defines its methyl cation affinity; an electrophilic site binds a methyl anion, defining its methyl anion affinity.">
+        <figcaption>
+          <b>What gets measured</b>
+          Each candidate site in a molecule is scored separately, which is what makes the numbers useful: they rank
+          the sites within one molecule against each other, not just molecule against molecule.
+        </figcaption>
+      </figure>
+
+      <h3>Learning the quantum answer</h3>
+
+      <p>
+        Two minutes of quantum chemistry per molecule is fine for a study and useless inside a search over
+        thousands of candidate routes. So we ran the full workflow over roughly 50,000 neutral, drug-like molecules
+        and learned the result: around 650,000 nucleophilic sites and 530,000 electrophilic ones, each with a
+        quantum-calculated affinity.
+      </p>
+
+      <p>
+        What the model sees of an atom is deliberately small — the partial charges on its neighbours out to three
+        bonds, sorted into a fixed order by a modified version of the Cahn–Ingold–Prelog priority rules, giving
+        53 numbers. A gradient boosting model maps those to the affinity, reaching Pearson correlations of
+        <strong>0.97</strong> and <strong>0.95</strong> against the quantum values on held-out sites, with typical
+        errors around 12 and 15 kJ mol⁻¹. A molecule that took about two minutes on eight cores now takes
+        <strong>0.36 seconds on one</strong>.
+      </p>
+
+      <figure>
+        <img src="assets/fig-fastpath.svg" alt="Three stages: the site's neighbourhood described by partial charges out to three bonds, a 53-number fingerprint, and a gradient boosting model predicting in 0.36 seconds per molecule. A second model decides whether the prediction is confident or should be sent back to the quantum workflow.">
+        <figcaption>
+          <b>The fast path</b>
+          A companion random forest reports the spread across its own trees, which turns out to be a well-behaved
+          stand-in for the error — the calibration between predicted spread and actual error is near-perfect.
+        </figcaption>
+      </figure>
+
+      <h3>Knowing when to stop trusting it</h3>
+
+      <p>
+        That uncertainty estimate is not decoration. A model trained on neutral, drug-like molecules has a domain,
+        and the honest test is what happens outside it. Run these models on a deliberately awkward non-drug-like
+        set full of protonated and deprotonated small molecules and the correlation for methyl cation affinities
+        sits at 0.68 — poor, and exactly what you would expect.
+      </p>
+
+      <p>
+        The useful part is that the model knows. Discard the sites it flags as uncertain and that 0.68 climbs to
+        <strong>0.99</strong>; the electrophilic side goes from 0.82 to 0.95. On the main test set, routing the
+        least confident quarter of sites back to the quantum workflow catches 93% of the errors above
+        100 kJ mol⁻¹. The result is less a replacement for quantum chemistry than a triage layer in front of it.
+      </p>
+
+      <p class="pull">
+        A fast model that knows where its own edges are can be trusted in places a more accurate one cannot.
+      </p>
+
+      <h3>Where it pays off</h3>
+
+      <p>
+        The first application is the one that motivated it. Given a proposed reaction step, compute the affinities
+        of every candidate site and check that the site the route assumes will react is in fact the most reactive
+        one. On the awkward cases — where published models get it wrong, or where the outcome is obvious to a
+        chemist but not inferable from reaction data — the numbers land correctly.
+      </p>
+
+      <figure>
+        <img src="assets/fig-selectivity.svg" alt="Three reactions, each with two competing sites and their affinities: aryl chloride 252 against aryl bromide 245, primary amine 487 against secondary amine 433, aldehyde 168 against ketone 140. In each case the larger value is the site that reacted.">
+        <figcaption>
+          <b>Three calls</b>
+          In the Suzuki example a trained sequence model had ranked the bromide as the likelier product; the
+          recorded outcome, and the affinities, say chloride.
+        </figcaption>
+      </figure>
+
+      <p>
+        Applied to a whole route, it becomes a filter. A published retrosynthesis of ciprofloxacin turns out to have
+        a first step where the most reactive nucleophile and electrophile are both on the same fragment, which
+        would have it react with itself rather than the intended partner. Swapping the order of the two steps fixes
+        it — and the reordered second step is reported in the literature at around 90% yield.
+      </p>
+
+      <ul class="stat-row">
+        <li><b>1.2M</b><span>atomic sites with quantum-calculated affinities</span></li>
+        <li><b>0.36 s</b><span>per molecule, down from about two minutes</span></li>
+        <li><b>0.97</b><span>correlation with the quantum answer it replaces</span></li>
+        <li><b>0.99</b><span>correlation out of domain, once flagged sites are removed</span></li>
+      </ul>
+
+      <p>
+        The second application is quieter but closer to the clinic. The same electrophilicity numbers predict how
+        fast esters and carbamates hydrolyse — a real liability in a drug candidate. Against measured half-lives
+        for 29 compounds the machine learning model reaches a correlation of −0.87, slightly <em>better</em> than
+        the quantum calculations it was trained on. Not because it is more accurate, but because half of those
+        quantum calculations fell apart: the molecules rearranged during geometry optimisation and had to be
+        thrown out. The learned model, never actually doing the chemistry, simply returns an answer for all of them.
+      </p>
+    </article>
+
+    <aside class="sidebar">
+      <section>
+        <h4>The paper</h4>
+        <p class="paper">
+          <em>Atom-based machine learning for nucleophilicity and electrophilicity</em>
+          With applications to retrosynthesis and chemical stability<br>
+          <span>
+            Ree, N.; Wollschläger, J. M.; Göller, A. H.; Jensen, J. H.<br>
+            <i>Chemical Science</i> <b>2025</b>, <i>16</i>, 5676.<br>
+            <a href="https://doi.org/10.1039/d4sc07297a">10.1039/d4sc07297a</a>
+          </span>
+        </p>
+        <p class="paper">
+          <span>Published open access under CC-BY 4.0.</span>
+        </p>
+      </section>
+
+      <section>
+        <h4>The code</h4>
+        <ul>
+          <li>
+            <b>jensengroup/ESNUEL_ML</b>
+            Models, data and training code, MIT licensed —
+            <a href="https://github.com/jensengroup/ESNUEL_ML">on GitHub</a>
+          </li>
+          <li>
+            <b>esnuel.org</b>
+            Paste a SMILES string and get the sites back —
+            <a href="https://www.esnuel.org">web app</a>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h4>In short</h4>
+        <ul>
+          <li>
+            <b>The question</b>
+            Of several plausible sites on a molecule, which one actually reacts?
+          </li>
+          <li>
+            <b>The method</b>
+            Learn quantum-calculated methyl affinities from the charges around each atom.
+          </li>
+          <li>
+            <b>The payoff</b>
+            Selectivity checks cheap enough to run over every step of a proposed route.
+          </li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <section class="closing">
+    <h3>Why this matters</h3>
+    <p>
+      Data-driven synthesis planning learns from reactions that were recorded, and reactions get recorded when they
+      work. The negative space — the site that could have reacted and didn't, the route nobody published because it
+      gave a mess — is largely absent from the training data, which is precisely why selectivity is where these
+      tools struggle.
+    </p>
+    <p>
+      Physics does not have that blind spot. What this work buys is a way to put a thin layer of it back into a
+      fast, data-driven pipeline: not by making the planner smarter, but by giving it a cheap second opinion
+      grounded in energies rather than precedent, and a clear signal for when even that second opinion should be
+      checked properly.
+    </p>
+  </section>
+  </section>
+
+  <!-- ================================================= Story 03 -->
+  <section class="story-block" id="solvmate">
+  <div class="layout">
+    <article class="story">
+      <p class="eyebrow">Story 03 &middot; Solubility</p>
+      <h2>Solvmate: Asking an Easier Question About Solubility</h2>
+      <p class="byline">Jan Wollschlaeger &middot; on a paper in <i>Digital Discovery</i>, 2024</p>
+
+      <p class="lede">
+        Somebody in a lab has a compound and a shelf of solvents, and needs to know which one will dissolve it.
+        It sounds like the kind of thing a model should have settled years ago. It hasn't — not because solubility
+        is unknowable, but because the standard way of asking the question drags in the single hardest quantity in
+        the whole problem.
+      </p>
+
+      <p>
+        This paper, written with Floriane Montanari, is mostly an argument that you can avoid asking for it. The
+        tool that came out of it, Solvmate, takes a solute and a list of solvents and hands back a ranking.
+      </p>
+
+      <h3>The part nobody can compute</h3>
+
+      <p>
+        Dissolving a crystalline solid is two things at once: the solvent has to be worth entering, and the crystal
+        has to be worth leaving. The second half is the problem. It depends on how the molecules are stacked in the
+        lattice, in detail, and predicting that is still largely out of reach — melting points, a common proxy,
+        are themselves predicted with errors of 40 to 50 °C against an experimental error under 5.
+      </p>
+
+      <p>
+        So models of absolute solubility either need an experimental melting point measured for the exact compound
+        you are asking about, or they absorb that whole uncertainty into their error bars. Either way it is the
+        dominant term.
+      </p>
+
+      <p>
+        The observation this work turns on is that a chemist choosing a solvent does not need the absolute number.
+        They need to know which solvent is better. And if the solute stays fixed while only the solvent changes,
+        the crystal is the same on both sides of the comparison — so it cancels.
+      </p>
+
+      <figure>
+        <img src="assets/fig-ranking.svg" alt="Two phase diagrams. In the absolute question, solid, solvent and solution all have to be modelled, including breaking the crystal apart. In the relative question only two solutions are compared, and the solid cancels out.">
+        <figcaption>
+          <b>The reframing</b>
+          There is a second, quieter benefit. Once you only need comparisons, datasets that merely record
+          &ldquo;dissolved well&rdquo; or &ldquo;dissolved poorly&rdquo; become usable training data, and a lot of
+          real solubility data looks exactly like that.
+        </figcaption>
+      </figure>
+
+      <h3>From pairs to a list</h3>
+
+      <p>
+        In practice the model never predicts a solubility at all. It is shown the same solute in two different
+        solvents and predicts the difference. Every pair of solvents gives one such comparison, which makes the
+        answer a directed graph rather than a list: solvents are nodes, and each predicted difference is an arrow
+        pointing from worse to better.
+      </p>
+
+      <p>
+        Collapsing that graph into a ranking is where it gets fiddly. A fork means two solvents tie; a cycle means
+        the model has contradicted itself, preferring A to B, B to C and C back to A. What worked was pleasingly
+        plain: average the signed edge weights at each node and sort. Both of the more sophisticated voting schemes
+        we tested against it did worse.
+      </p>
+
+      <figure>
+        <img src="assets/fig-pairs.svg" alt="Pairwise solubility differences become a directed graph of solvents, which is then collapsed into a single ranked list from best solvent to worst.">
+        <figcaption>
+          <b>The machinery</b>
+          Predicting a comparison is a much easier learning problem than predicting a value, but the comparisons
+          then have to be made to agree with one another.
+        </figcaption>
+      </figure>
+
+      <h3>The framing does more than the features</h3>
+
+      <p>
+        The interesting result is how little the rest of the design mattered by comparison. We tried sparse
+        fingerprints, learned embeddings, full COSMO-RS calculations, and a cheap semi-empirical featurization
+        built on extended tight binding — and ran each one both ways, absolute and relative.
+      </p>
+
+      <p>
+        Every single featurization improved under the relative framing, in every evaluation split. On the test
+        that matters most — training on small, public, low-molecular-weight compounds and then ranking solvents
+        for genuinely drug-like molecules — the absolute models land around 0.3 in rank correlation, barely above
+        the trivial baseline of sorting solvents by how good they generally are. The relative versions of the same
+        models reach roughly 0.74.
+      </p>
+
+      <figure>
+        <img src="assets/fig-relative-wins.svg" alt="Bar chart of rank correlation on a held-out drug-like dataset. Fingerprints go from 0.30 to 0.74, COSMO-RS from 0.33 to 0.67, embeddings from 0.35 to 0.74 and tight-binding features from 0.32 to 0.74 when moving from absolute to relative models.">
+        <figcaption>
+          <b>Absolute against relative</b>
+          Worth noting the third pair: the expensive, physics-heavy COSMO-RS features do not beat the cheap
+          approximate ones here. How the question is posed dominates what you feed the model.
+        </figcaption>
+      </figure>
+
+      <ul class="stat-row">
+        <li><b>0.3 &rarr; 0.74</b><span>rank correlation, absolute to relative, on unseen drug-like compounds</span></li>
+        <li><b>4 of 4</b><span>featurizations improved under the relative framing</span></li>
+        <li><b>0</b><span>melting points or crystal structures required</span></li>
+        <li><b>23</b><span>solvent environments each molecule is profiled against</span></li>
+      </ul>
+
+      <h3>What it gets wrong</h3>
+
+      <p>
+        The failures are worth stating plainly, because they follow from the same design. Sorting solvents by their
+        general reputation — DMSO near the top, hexane near the bottom — is already a decent ranking, and the model
+        leans on that prior more than it should. Structurally similar solvents get confused with one another:
+        shown diclofenac it correctly puts acetophenone, acetone and ethyl acetate on top, then muddles the order
+        of the alcohols, which are protic and hydrogen-bonding and genuinely hard. Salts go wrong too, for the
+        unglamorous reason that there were no ionic compounds in the training data.
+      </p>
+
+      <p>
+        There is also a measurement-floor problem that applies to any solubility model. Asking it to order two
+        solvents whose true solubilities differ by less than the experimental error is asking it to guess. Filter
+        those pairs out and performance climbs steeply up to a threshold of about one log unit — which is exactly
+        where reported experimental errors sit. The headline numbers above are the unfiltered, pessimistic ones.
+      </p>
+
+      <p class="pull">
+        Much of the difficulty in a prediction problem lives in how it was posed, not in the model that answers it.
+      </p>
+    </article>
+
+    <aside class="sidebar">
+      <section>
+        <h4>The paper</h4>
+        <p class="paper">
+          <em>Solvmate</em>
+          A hybrid physical/ML approach to solvent recommendation leveraging a rank-based problem framework<br>
+          <span>
+            Wollschläger, J.; Montanari, F.<br>
+            <i>Digital Discovery</i> <b>2024</b>, <i>3</i>, 1749.<br>
+            <a href="https://doi.org/10.1039/d4dd00138a">10.1039/d4dd00138a</a>
+          </span>
+        </p>
+        <p class="paper">
+          <span>Published open access under CC-BY-NC 4.0.</span>
+        </p>
+      </section>
+
+      <section>
+        <h4>The code</h4>
+        <ul>
+          <li>
+            <b>Bayer-Group/solvmate</b>
+            The recommender, the web app and the trained models —
+            <a href="https://github.com/Bayer-Group/solvmate">on GitHub</a>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h4>In short</h4>
+        <ul>
+          <li>
+            <b>The question</b>
+            Which solvent on the shelf will dissolve this compound best?
+          </li>
+          <li>
+            <b>The method</b>
+            Predict differences between solvent pairs, then sort the resulting graph.
+          </li>
+          <li>
+            <b>The payoff</b>
+            No melting point, no crystal structure, and qualitative data becomes usable.
+          </li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <section class="closing">
+    <h3>Why this matters</h3>
+    <p>
+      It is tempting to read this as a trick — sidestepping a hard quantity rather than computing it. But the
+      sidestep is the point. The absolute number was never what the person at the bench needed; it was an artefact
+      of how the problem had always been written down, and it happened to carry the error of the one thing nobody
+      can predict well.
+    </p>
+    <p>
+      The same move is available more often than it gets used. Where a model keeps running into a term it cannot
+      estimate, it is worth checking whether the decision downstream actually depends on that term — or whether a
+      comparison, a ranking, or an ordering would serve just as well and cost far less to get right.
+    </p>
+  </section>
+  </section>
+
+  <footer class="site-foot">
+    Jan Wollschlaeger &middot; Machine Learning in Drug Discovery
+  </footer>
+
+  <script>
+    // Assembles mail addresses at runtime, so they are not sitting in the
+    // page source for harvesters. Without JavaScript the link stays inert.
+    (function () {
+      const flip = s => s.split('').reverse().join('');
+      document.querySelectorAll('a.mail[data-u][data-d]').forEach(a => {
+        const address = flip(a.dataset.u) + '@' + flip(a.dataset.d);
+        a.href = 'mailto:' + address;
+        a.textContent = address;
+      });
+    })();
+  </script>
+
+  <script>
+    // Draws thin, evenly weighted contour lines of a smooth noise field.
+    (function () {
+      const canvas = document.querySelector('.contours');
+      const header = canvas.parentElement;
+      const ctx = canvas.getContext('2d');
+
+      function hash(x, y) {
+        let h = (x * 374761393 + y * 668265263) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      }
+      function valueNoise(x, y) {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        const xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+        const a = hash(xi, yi), b = hash(xi + 1, yi);
+        const c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+      }
+      function field(x, y) {
+        // x, y in CSS pixels; a few octaves of broad, smooth noise
+        let n = 0, amp = 1, f = 1 / 260;
+        for (let o = 0; o < 3; o++) {
+          n += amp * valueNoise(x * f + o * 17.3, y * f * 1.4 + o * 9.1);
+          amp *= 0.45; f *= 2.1;
+        }
+        return n;
+      }
+
+      function draw() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.ceil(header.clientWidth * dpr);
+        const h = Math.ceil(header.clientHeight * dpr);
+        canvas.width = w; canvas.height = h;
+
+        const step = 1 / dpr;            // CSS px per device px
+        const levels = 90;               // contour lines per unit of noise
+        const vals = new Float32Array(w * h);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++)
+            vals[y * w + x] = field(x * step, y * step) * levels;
+
+        const img = ctx.createImageData(w, h);
+        const data = img.data;
+        const halfWidth = 0.55 * dpr;    // line half-width in device px
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            const v = vals[i];
+            const gx = (vals[i + 1] - vals[i - 1]) / 2;
+            const gy = (vals[i + w] - vals[i - w]) / 2;
+            const g = Math.hypot(gx, gy) || 1e-6;
+            const dist = Math.abs(v - Math.round(v)) / g;  // device px to nearest line
+            const a = Math.max(0, 1 - dist / halfWidth);
+            if (a > 0) {
+              const k = i * 4;
+              data[k] = 235; data[k + 1] = 250; data[k + 2] = 244;
+              data[k + 3] = a * 255;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      let t;
+      draw();
+      window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
+    })();
+  </script>
+</body>
+</html>

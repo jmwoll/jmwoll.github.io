@@ -113,16 +113,26 @@
       letter-spacing: .1em;
       text-transform: lowercase;
     }
+    /* always underlined, so they read as links; the underline brightens on hover */
     nav a {
       color: inherit;
       text-decoration: none;
       padding-bottom: .15em;
-      border-bottom: 1px solid rgba(244, 241, 234, 0);
-      transition: border-color .3s, opacity .3s;
+      border-bottom: 1px solid rgba(244, 241, 234, .5);
+      transition: border-color .3s, color .3s;
     }
     nav a:hover, nav a:focus-visible {
-      border-bottom-color: rgba(244, 241, 234, .8);
+      border-bottom-color: rgba(244, 241, 234, .95);
       outline: none;
+    }
+    /* the main section: a warm copper underline (the drug-discovery page's accent) */
+    nav a.lead {
+      color: #fbefe2;
+      border-bottom: 2px solid #e0a677;
+    }
+    nav a.lead:hover, nav a.lead:focus-visible {
+      color: #f6d9bd;
+      border-bottom-color: #f0b27f;
     }
 
     .quotes {
@@ -250,9 +260,9 @@
     <p class="tagline">The times are changing.</p>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#about" class="about-link" aria-haspopup="dialog">about</a></li>
-        <li><a href="drug-discovery.html">machine learning in drug discovery</a></li>
+        <li><a href="drug-discovery.html" class="lead">machine learning in drug discovery</a></li>
         <li><a href="misc.html">misc projects</a></li>
+        <li><a href="#about" class="about-link" aria-haspopup="dialog">about</a></li>
       </ul>
     </nav>
 

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>projects overview · jmwoll</title>
+  <meta name="description" content="Projects by Jan Wollschläger in machine learning for drug discovery: WISP, ESNUEL and Solvmate, with code, live apps and citations.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      background: #1b2a22;           /* close to the forest's average, shown before it draws */
+      color: #f4f1ea;
+    }
+    body {
+      font-family: "Libre Baskerville", Georgia, serif;
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+    a { color: inherit; }
+
+    /* the forest, each corner of the screen in its own season (forest.js, data-mode="quadrants") */
+    canvas#forest, canvas#particles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    canvas#particles { pointer-events: none; }
+
+    /* Japanese corner brackets, as on the landing page:
+       double 『』 for titles, single 「」 for quotations. */
+    .kagi { position: relative; display: inline-block; }
+    .kagi::before, .kagi::after {
+      content: "";
+      position: absolute;
+      width: var(--arm, .5em);
+      height: var(--arm, .5em);
+      border: 0 solid currentColor;
+    }
+    .kagi::before {
+      top: calc(-1 * var(--gap, .3em)); left: calc(-1 * var(--gap, .3em));
+      border-top-width: var(--line, 1px); border-left-width: var(--line, 1px);
+    }
+    .kagi::after {
+      bottom: calc(-1 * var(--gap, .3em)); right: calc(-1 * var(--gap, .3em));
+      border-bottom-width: var(--line, 1px); border-right-width: var(--line, 1px);
+    }
+    .kagi.double::before, .kagi.double::after { border-style: double; }
+
+    .home {
+      position: absolute;
+      z-index: 2;
+      top: 1.6rem;
+      left: clamp(1.5rem, 4vw, 2.6rem);
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 1.15rem;
+      letter-spacing: .1em;
+      text-decoration: none;
+      opacity: .9;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+    }
+    .home:hover, .home:focus-visible { opacity: 1; }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: clamp(5rem, 14vh, 8rem) 1.5rem 5rem;
+    }
+    header { text-align: center; margin-bottom: clamp(2.6rem, 7vh, 4rem); }
+    h1 {
+      margin: 0;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(2.3rem, 7vw, 4rem);
+      letter-spacing: .08em;
+      line-height: 1.1;
+      padding: .12em .02em .05em .1em;
+      text-shadow: 0 1px 18px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .4);
+      --arm: .32em; --gap: .24em; --line: clamp(3px, .5vw, 5px);
+    }
+    h1.kagi::before, h1.kagi::after { filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .45)); }
+
+    /* one project: frosted glass over the forest, like the about popup */
+    .project {
+      margin: 0 0 1.8rem;
+      padding: clamp(1.5rem, 4vw, 2.2rem) clamp(1.4rem, 4vw, 2.4rem);
+      border-radius: 6px;
+      background: rgba(16, 26, 21, .74);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    }
+    .eyebrow {
+      margin: 0 0 1.1rem;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-size: .8rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: #e0a677;               /* the drug-discovery page's copper */
+    }
+    .project h2 {
+      margin: 0 0 .2rem .15em;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(1.7rem, 4.5vw, 2.1rem);
+      letter-spacing: .06em;
+      line-height: 1.15;
+      padding: .1em .12em 0 .08em;
+      --arm: .32em; --gap: .22em; --line: 3px;
+    }
+    .expansion {
+      margin: .7rem 0 1.1rem;
+      font-style: italic;
+      font-size: .95rem;
+      opacity: .78;
+    }
+    .what { margin: 0 0 1.4rem; }
+
+    /* links: always underlined, as on the landing page; the live app gets the copper line */
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .7rem 1.8rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: .06em;
+    }
+    .links a {
+      text-decoration: none;
+      padding-bottom: .12em;
+      border-bottom: 1px solid rgba(244, 241, 234, .5);
+      transition: border-color .3s, color .3s;
+    }
+    .links a:hover, .links a:focus-visible { border-bottom-color: rgba(244, 241, 234, .95); outline: none; }
+    .links a.live { color: #fbefe2; border-bottom: 2px solid #e0a677; }
+    .links a.live:hover, .links a.live:focus-visible { color: #f6d9bd; border-bottom-color: #f0b27f; }
+    .links .repo { opacity: .65; font-size: .9em; letter-spacing: .03em; }
+
+    .cite {
+      margin-top: 1.6rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid rgba(244, 241, 234, .16);
+    }
+    .cite h3 {
+      margin: 0 0 .6rem;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 400;
+      font-size: .78rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: .7;
+    }
+    .cite p {
+      margin: 0 0 .8rem;
+      font-size: .86rem;
+      line-height: 1.6;
+      opacity: .88;
+    }
+    .cite p:last-child { margin-bottom: 0; }
+    .cite a { text-decoration: none; border-bottom: 1px solid rgba(244, 241, 234, .4); }
+    .cite a:hover, .cite a:focus-visible { border-bottom-color: #f4f1ea; outline: none; }
+
+    footer {
+      margin-top: 2.6rem;
+      text-align: center;
+      font-family: "Josefin Sans", system-ui, sans-serif;
+      font-weight: 300;
+      letter-spacing: .1em;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+    }
+    footer a { text-decoration: none; border-bottom: 1px solid rgba(244, 241, 234, .5); }
+  </style>
+</head>
+<body>
+  <canvas id="forest" aria-hidden="true"></canvas>
+  <canvas id="particles" aria-hidden="true"></canvas>
+
+  <a class="home" href="./">&lsaquo;&ensp;jmwoll</a>
+
+  <main class="page">
+    <header>
+      <h1 class="kagi double">projects overview</h1>
+    </header>
+
+    <article class="project" id="wisp">
+      <p class="eyebrow">Explainable AI &middot; <i>Digital Discovery</i>, 2026</p>
+      <h2 class="kagi double">WISP</h2>
+      <p class="expansion">Workflow for Interpretability Scoring using matched molecular Pairs</p>
+      <p class="what">
+        A model-agnostic workflow that tests whether atom-attribution heatmaps can be trusted for a given
+        property. It scores explanations on matched molecular pairs, molecules that differ by a single group,
+        and comes with a web app that trains a model and scores its explanations without writing any code.
+      </p>
+      <ul class="links">
+        <li><a class="live" href="https://jmwoll.github.io/ml-XAI/app-js/index.html">Try it live &rsaquo;</a></li>
+        <li><a href="https://github.com/kerjans/ml-XAI">GitHub &rsaquo;</a> <span class="repo">kerjans/ml-XAI</span></li>
+      </ul>
+      <section class="cite" aria-label="How to cite WISP">
+        <h3>Cite</h3>
+        <p>
+          Janssen, K.; Wollschläger, J. M.; Proppe, J.; Göller, A. H. When machine learning models learn
+          chemistry I: quantifying explainability with matched molecular pairs. <i>Digital Discovery</i>
+          <b>2026</b>, <i>5</i>, 571–582. <a href="https://doi.org/10.1039/d5dd00398a">doi:10.1039/d5dd00398a</a>
+        </p>
+        <p>
+          Janssen, K.; Wollschläger, J. M.; Proppe, J.; Göller, A. H. When machine learning models learn
+          chemistry II: applying WISP to real-world examples. <i>Digital Discovery</i> <b>2026</b>, <i>5</i>,
+          583–591. <a href="https://doi.org/10.1039/d5dd00399g">doi:10.1039/d5dd00399g</a>
+        </p>
+      </section>
+    </article>
+
+    <article class="project" id="esnuel">
+      <p class="eyebrow">Reactivity prediction &middot; <i>Chemical Science</i>, 2025</p>
+      <h2 class="kagi double">ESNUEL</h2>
+      <p class="expansion">Nucleophilicity and electrophilicity, atom by atom &middot; code: ESNUEL_ML</p>
+      <p class="what">
+        Machine learning models that predict how nucleophilic or electrophilic every atom of a molecule is, by
+        learning quantum-chemical methyl cation and anion affinities. They answer in a fraction of a second
+        instead of minutes, and say when they are unsure, so the reactive site can be checked at every step of
+        a proposed synthesis route.
+      </p>
+      <ul class="links">
+        <li><a class="live" href="https://www.esnuel.org">Try it live &rsaquo;</a></li>
+        <li><a href="https://github.com/jensengroup/ESNUEL_ML">GitHub &rsaquo;</a> <span class="repo">jensengroup/ESNUEL_ML</span></li>
+      </ul>
+      <section class="cite" aria-label="How to cite ESNUEL">
+        <h3>Cite</h3>
+        <p>
+          Ree, N.; Wollschläger, J. M.; Göller, A. H.; Jensen, J. H. Atom-based machine learning for estimating
+          nucleophilicity and electrophilicity with applications to retrosynthesis and chemical stability.
+          <i>Chemical Science</i> <b>2025</b>, <i>16</i>, 5676–5687.
+          <a href="https://doi.org/10.1039/d4sc07297a">doi:10.1039/d4sc07297a</a>
+        </p>
+      </section>
+    </article>
+
+    <article class="project" id="solvmate">
+      <p class="eyebrow">Solubility &middot; <i>Digital Discovery</i>, 2024</p>
+      <h2 class="kagi double">Solvmate</h2>
+      <p class="expansion">Solvent recommendation as a ranking problem</p>
+      <p class="what">
+        A solvent recommender: given a compound, it ranks the solvents on the shelf by how well they will dissolve
+        it. It predicts differences between pairs of solvents and sorts the resulting graph, combining
+        physics-based and machine-learned features, so it needs neither a melting point nor a crystal structure.
+      </p>
+      <ul class="links">
+        <li><a class="live" href="https://bayer-group.github.io/solvmate/">Try it live &rsaquo;</a></li>
+        <li><a href="https://github.com/Bayer-Group/solvmate">GitHub &rsaquo;</a> <span class="repo">Bayer-Group/solvmate</span></li>
+      </ul>
+      <section class="cite" aria-label="How to cite Solvmate">
+        <h3>Cite</h3>
+        <p>
+          Wollschläger, J.; Montanari, F. Solvmate – a hybrid physical/ML approach to solvent recommendation
+          leveraging a rank-based problem framework. <i>Digital Discovery</i> <b>2024</b>, <i>3</i>, 1749–1760.
+          <a href="https://doi.org/10.1039/d4dd00138a">doi:10.1039/d4dd00138a</a>
+        </p>
+      </section>
+    </article>
+
+    <footer><a href="./">&lsaquo;&ensp;back to jmwoll</a></footer>
+  </main>
+
+  <!-- The landing page's forest renderer: four seasons at once, one per corner, slowly moving on.
+       Starts with winter in the north-east, summer in the north-west, spring in the south-east and
+       autumn in the south-west (10 January plus the offsets in forest.js); a year takes about four minutes. -->
+  <script src="assets/forest/forest.js?v=3" data-mode="quadrants" data-date="2027-01-10" data-speed="1.5"></script>
+</body>
+</html>

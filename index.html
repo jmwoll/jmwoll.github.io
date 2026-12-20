@@ -8,7 +8,7 @@
     if (/^#(contents|wisp|esnuel|solvmate)$/.test(location.hash)) location.replace('drug-discovery.html' + location.hash);
   </script>
   <title>jmwoll</title>
-  <meta name="description" content="Jan Wollschläger: machine learning in drug discovery, misc projects, and about.">
+  <meta name="description" content="Jan Wollschläger: projects in machine learning for drug discovery, misc projects, and about.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400&family=Libre+Baskerville:ital@1&display=swap" rel="stylesheet">
@@ -125,14 +125,15 @@
       border-bottom-color: rgba(244, 241, 234, .95);
       outline: none;
     }
-    /* the main section: a warm copper underline (the drug-discovery page's accent) */
-    nav a.lead {
-      color: #fbefe2;
-      border-bottom: 2px solid #e0a677;
+    /* projects overview, the main section: a heavy warm copper underline to draw a little more attention */
+    nav a.feature {
+      color: #fdf3e8;
+      border-bottom: 3.5px solid #e9b181;
+      padding-bottom: .08em;
     }
-    nav a.lead:hover, nav a.lead:focus-visible {
+    nav a.feature:hover, nav a.feature:focus-visible {
       color: #f6d9bd;
-      border-bottom-color: #f0b27f;
+      border-bottom-color: #f3bf8f;
     }
 
     .quotes {
@@ -260,7 +261,7 @@
     <p class="tagline">The times are changing.</p>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="drug-discovery.html" class="lead">machine learning in drug discovery</a></li>
+        <li><a href="projects.html" class="feature">projects overview</a></li>
         <li><a href="misc.html">misc projects</a></li>
         <li><a href="#about" class="about-link" aria-haspopup="dialog">about</a></li>
       </ul>

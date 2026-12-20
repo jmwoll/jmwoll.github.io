@@ -19,6 +19,11 @@
   const speedParam = parseFloat(params.get('speed') ?? tag.speed);
   const DAYS_PER_SECOND = Number.isFinite(speedParam) ? speedParam : 6;   // a year in about a minute
   const MAX_PIXELS = 2.6e6;           // cap on the forest canvas' backing store
+  // data-mode="quadrants": every corner of the screen in its own season, a quarter or half a year
+  // apart, so neighbouring corners always differ. At the start the north-east is in winter, the
+  // north-west in summer, the south-east in spring and the south-west in autumn; all move on together.
+  const QUAD = tag.mode === 'quadrants';
+  const QUAD_OFF = [0, 182, 273, 91];   // days added for NE, NW, SW, SE
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Days of the year (0 = 1 Jan) on which each keyframe is fully reached and
@@ -103,6 +108,8 @@
     uniform vec2 uScale, uOffset, uColourTexel;
     uniform float uDay, uDetail, uLogScale, uAspect;
     uniform float uHoldS[6], uHoldE[6], uNextS[6];
+    uniform float uQuad, uSeam;     // quadrant mode: each corner of the screen in its own season
+    uniform vec4 uQuadOff;          // day offsets of the corners: north-east, north-west, south-west, south-east
 
     float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float noise(vec2 p) {
@@ -117,12 +124,9 @@
     }
     float pick(float k, float d0, float d1, float d2) { return k < .5 ? d0 : (k > 4.5 ? d2 : d1); }
 
-    void main() {
-      vec2 uv = uOffset + vec2(vUv.x, 1. - vUv.y) * uScale;
-
-      // when this spot turns: broad patches, crown-sized jitter, and a slight sweep across
-      float off = (fbm(uv * vec2(3., 2.25)) - .5) * 34. + (noise(uv * vec2(28., 21.)) - .5) * 14. + (uv.x - .5) * 8.;
-      float d = mod(uDay + off, 365.);
+    // The forest at this spot on a given (shifted) day: the two keyframes around it, mixed.
+    vec3 forestOn(float day, vec2 uv, float d0, float d1, float d2) {
+      float d = mod(day, 365.);
       float ka = 0., kb = 0., t = 0.;
       for (int i = 0; i < 6; i++) {
         if (d >= uHoldS[i] && d < uHoldE[i]) { ka = float(i); kb = ka; t = 0.; }
@@ -131,11 +135,35 @@
           t = smoothstep(0., 1., (d - uHoldE[i]) / (uNextS[i] - uHoldE[i]));
         }
       }
-
-      float d0 = texture2D(uD0, uv).r, d1 = texture2D(uD1, uv).r, d2 = texture2D(uD2, uv).r;
       float ra = exp2((pick(ka, d0, d1, d2) * 255. - 128.) / uLogScale * uDetail);
       float rb = exp2((pick(kb, d0, d1, d2) * 255. - 128.) / uLogScale * uDetail);
-      vec3 col = mix(colourAt(ka, uv) * ra, colourAt(kb, uv) * rb, t);
+      return mix(colourAt(ka, uv) * ra, colourAt(kb, uv) * rb, t);
+    }
+
+    void main() {
+      vec2 uv = uOffset + vec2(vUv.x, 1. - vUv.y) * uScale;
+
+      // when this spot turns: broad patches, crown-sized jitter, and a slight sweep across
+      float off = (fbm(uv * vec2(3., 2.25)) - .5) * 34. + (noise(uv * vec2(28., 21.)) - .5) * 14. + (uv.x - .5) * 8.;
+      float d0 = texture2D(uD0, uv).r, d1 = texture2D(uD1, uv).r, d2 = texture2D(uD2, uv).r;
+
+      vec3 col;
+      if (uQuad < .5) {
+        col = forestOn(uDay + off, uv, d0, d1, d2);
+      } else {
+        // Each corner of the screen has its own season; they melt into each other across a wide
+        // seam that wanders with the forest, so the borders follow tree crowns, not straight lines.
+        float wx = smoothstep(.5 - uSeam, .5 + uSeam, vUv.x + (fbm(uv * vec2(2.2, 1.7) + 3.1) - .5) * .35);
+        float wy = smoothstep(.5 - uSeam, .5 + uSeam, vUv.y + (fbm(uv * vec2(1.9, 2.4) + 7.7) - .5) * .35);
+        vec4 w = vec4(wx * wy, (1. - wx) * wy, (1. - wx) * (1. - wy), wx * (1. - wy));   // NE, NW, SW, SE
+        col = vec3(0.);
+        float sum = 0.;
+        if (w.x > .003) { col += w.x * forestOn(uDay + uQuadOff.x + off, uv, d0, d1, d2); sum += w.x; }
+        if (w.y > .003) { col += w.y * forestOn(uDay + uQuadOff.y + off, uv, d0, d1, d2); sum += w.y; }
+        if (w.z > .003) { col += w.z * forestOn(uDay + uQuadOff.z + off, uv, d0, d1, d2); sum += w.z; }
+        if (w.w > .003) { col += w.w * forestOn(uDay + uQuadOff.w + off, uv, d0, d1, d2); sum += w.w; }
+        col /= max(sum, 1e-3);
+      }
 
       // vignette, and a soft darkening behind the title so the text stays legible
       vec2 q = vUv - .5; q.x *= uAspect;
@@ -206,7 +234,11 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     ['uColour', 'uD0', 'uD1', 'uD2', 'uScale', 'uOffset', 'uColourTexel', 'uDay', 'uDetail',
-     'uLogScale', 'uAspect', 'uHoldS', 'uHoldE', 'uNextS'].forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+     'uLogScale', 'uAspect', 'uHoldS', 'uHoldE', 'uNextS', 'uQuad', 'uSeam', 'uQuadOff']
+      .forEach(n => { uni[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1f(uni.uQuad, QUAD ? 1 : 0);
+    gl.uniform1f(uni.uSeam, 0.17);
+    gl.uniform4f(uni.uQuadOff, QUAD_OFF[0], QUAD_OFF[1], QUAD_OFF[2], QUAD_OFF[3]);
     gl.uniform1fv(uni.uHoldS, holdS);
     gl.uniform1fv(uni.uHoldE, holdE);
     gl.uniform1fv(uni.uNextS, nextS);
@@ -320,7 +352,8 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const pickOne = arr => arr[(Math.random() * arr.length) | 0];
 
-  function spawn(type) {
+  // region (quadrant mode): [x, y, w, h] to appear in, drift a little and fade out again
+  function spawn(type, region) {
     if (particles.length >= MAX_PARTICLES) return;
     const p = { type, x: rand(-0.1, 1.1) * PW, y: -20, rot: rand(0, 6.28), phase: rand(0, 6.28), age: 0 };
     if (type === 'snow') {
@@ -335,6 +368,10 @@
     } else if (type === 'mote') {                           // summer pollen, floating anywhere
       p.x = rand(0, PW); p.y = rand(0, PH); p.size = rand(3, 7) * unit;
       p.vy = rand(-8, 4) * unit; p.life = rand(5, 10); p.alpha = rand(.4, .9);
+    }
+    if (region) {
+      p.x = region[0] + rand(0, region[2]); p.y = region[1] + rand(0, region[3]);
+      if (!p.life) { p.life = rand(4, 7.5); p.fade = true; }
     }
     particles.push(p);
   }
@@ -356,10 +393,31 @@
     };
   }
 
+  // Quadrant mode: one set of strengths per corner (NE, NW, SW, SE); the flare follows the
+  // north-east, where the sun stands.
+  function quadStrengths(day) {
+    const quads = QUAD_OFF.map(o => strengths(day + o));
+    return { quads, flare: quads[0].flare };
+  }
+  const QUAD_RATE = 0.6;                 // per corner: a quarter of the area, but particles live shorter
+  const owedQ = {};
+
   function stepParticles(dt, time, s) {
-    for (const k in RATES) {
-      owed[k] += RATES[k] * s[k] * (k === "mote" ? unit : PW / 1000) * dt;
-      while (owed[k] >= 1) { owed[k] -= 1; spawn(k); }
+    if (QUAD) {
+      const hw = PW / 2, hh = PH / 2;
+      const regions = [[hw, 0, hw, hh], [0, 0, hw, hh], [0, hh, hw, hh], [hw, hh, hw, hh]];
+      s.quads.forEach((sq, qi) => {
+        for (const k in RATES) {
+          const key = k + qi;
+          owedQ[key] = (owedQ[key] || 0) + RATES[k] * sq[k] * (k === 'mote' ? unit : PW / 1000) * QUAD_RATE * dt;
+          while (owedQ[key] >= 1) { owedQ[key] -= 1; spawn(k, regions[qi]); }
+        }
+      });
+    } else {
+      for (const k in RATES) {
+        owed[k] += RATES[k] * s[k] * (k === "mote" ? unit : PW / 1000) * dt;
+        while (owed[k] >= 1) { owed[k] -= 1; spawn(k); }
+      }
     }
     const wind = (14 + 18 * Math.sin(time * 0.21)) * unit;
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -374,7 +432,7 @@
         p.y += p.vy * dt;
         if (p.vr) p.rot += p.vr * dt;
       }
-      const dead = p.type === 'mote' ? p.age > p.life : p.y > PH + 30;
+      const dead = p.life ? p.age > p.life : p.y > PH + 30;
       if (dead || p.x < -60 || p.x > PW + 60) particles.splice(i, 1);
     }
   }
@@ -412,12 +470,14 @@
       if (p.type === 'snow' || p.type === 'mote') {
         let a = p.alpha;
         if (p.type === 'mote') a *= Math.min(1, p.age, p.life - p.age) * (.6 + .4 * Math.sin(time * 3 + p.phase));
+        if (p.fade) a *= Math.min(1, p.age / .8, (p.life - p.age) / .8);
         ctx.globalAlpha = Math.max(0, a);
         ctx.drawImage(p.type === 'snow' ? SNOW : MOTE, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
       } else {
         // tumbling: rotate, and squash one axis to fake the flip in 3D
         const c = Math.cos(p.rot), sn = Math.sin(p.rot), f = Math.cos(time * p.flip + p.phase);
-        ctx.globalAlpha = p.alpha * (.55 + .45 * Math.abs(f));
+        ctx.globalAlpha = Math.max(0, p.alpha * (.55 + .45 * Math.abs(f)) *
+                                      (p.fade ? Math.min(1, p.age / .8, (p.life - p.age) / .8) : 1));
         ctx.setTransform(c * f * dprP(), sn * f * dprP(), -sn * dprP(), c * dprP(), p.x * dprP(), p.y * dprP());
         ctx.drawImage(p.img, -p.size / 2, -p.size / 2, p.size, p.size);
         ctx.setTransform(dprP(), 0, 0, dprP(), 0, 0);
@@ -444,7 +504,7 @@
     if (detailsLoaded === 3 && detailAmt < 1) detailAmt = Math.min(1, detailAmt + dt * 1.5);
     if (!reduceMotion) simDays += dt * DAYS_PER_SECOND;
 
-    const date = simDate(), day = dayOfYear(date), s = strengths(day);
+    const date = simDate(), day = dayOfYear(date), s = QUAD ? quadStrengths(day) : strengths(day);
     updateClock(date);
     drawForest(reduceMotion ? 0 : time, day);
     if (!reduceMotion) {
@@ -463,7 +523,7 @@
   else addEventListener('resize', onResize);
   resize();
   if (!reduceMotion) {                               // start with the air already full, not a front at the top
-    const s = strengths(dayOfYear(simDate()));
+    const d = dayOfYear(simDate()), s = QUAD ? quadStrengths(d) : strengths(d);
     for (let t = 0; t < 12; t += 0.1) stepParticles(0.1, t, s);
   }
   requestAnimationFrame(frame);

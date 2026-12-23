@@ -79,12 +79,14 @@
 
     .tagline {
       /* clear the title's bottom bracket, which hangs .22em (of the title's size) below it */
-      margin: calc(clamp(3rem, 11vw, 7.5rem) * .3 + .5rem) 0 clamp(1.6rem, 4vh, 2.4rem);
-      /* same voice as the quote authors (Josefin Sans light, spaced), a little larger */
-      font-size: clamp(1.05rem, 2.2vw, 1.3rem);
-      letter-spacing: .14em;
+      margin: calc(clamp(3rem, 11vw, 7.5rem) * .3 + .6rem) 0 clamp(1.8rem, 4.5vh, 2.6rem);
+      padding: 0 1.25rem;
+      font-weight: 400;
+      font-size: clamp(1.3rem, 3.2vw, 1.85rem);
+      letter-spacing: .12em;
       line-height: 1.4;
-      opacity: .9;
+      color: #f5b476;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, .75), 0 0 26px rgba(235, 145, 68, .35), 0 0 2px rgba(0, 0, 0, .55);
     }
 
     h1 {
@@ -258,7 +260,7 @@
 
   <main>
     <h1 class="kagi double">jmwoll</h1>
-    <p class="tagline">AI in Drug Discovery:<br>The times are changing.</p>
+    <p class="tagline">Machine Learning in Drug Discovery</p>
     <nav aria-label="Sections">
       <ul>
         <li><a href="projects.html" class="feature">projects overview</a></li>
